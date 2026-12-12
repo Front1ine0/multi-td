@@ -1,0 +1,6 @@
+{
+  "_aciklama": "Sadece test icin. Bu dosyayi launcher.json adiyla launcher .exe'nin yanina koyarsan varsayilan ayarlarin yerine gecer.",
+  "manifestUrl": "http://localhost:8765/latest.json",
+  "installDir": "C:\\Temp\\MultiTD-test",
+  "selfInstall": false
+}

@@ -1,0 +1,156 @@
+<#
+.SYNOPSIS
+    Multi TD'nin yeni surumunu yayinlar.
+
+.DESCRIPTION
+    1. Launcher'i derler
+    2. Unity build klasorunu zip'ler (DoNotShip klasorleri haric)
+    3. latest.json dosyasini uretir (surum, indirme linki, SHA-256, yama notlari)
+    4. Hepsini GitHub Releases'e yukler. Arkadaslarin launcher'i acinca guncellemeyi gorur.
+
+.EXAMPLE
+    .\publish.ps1 1.0.1
+    Yama notlarini satir satir sorar.
+
+.EXAMPLE
+    .\publish.ps1 1.0.1 -Notes "- Yeni harita eklendi`n- Kule hasarlari dengelendi"
+
+.EXAMPLE
+    .\publish.ps1 1.0.1 -Local -BaseUrl http://localhost:8765
+    GitHub'a yuklemeden dist\ klasorunde hazirlar (test icin).
+#>
+param(
+    [Parameter(Mandatory = $true, Position = 0)][string]$Version,
+    [string]$Notes,
+    [string]$NotesFile,
+    [string]$BuildDir = "C:\Users\Emre_\Desktop\Multi TD",
+    [switch]$Local,
+    [string]$BaseUrl = "http://localhost:8765"
+)
+
+$ErrorActionPreference = 'Stop'
+$Repo = 'Front1ine0/multi-td'
+$Root = $PSScriptRoot
+$LauncherProj = Join-Path $Root 'launcher\MultiTDLauncher.csproj'
+
+function Step($text) { Write-Host ""; Write-Host "==> $text" -ForegroundColor Cyan }
+function Fail($text) { Write-Host ""; Write-Host "HATA: $text" -ForegroundColor Red; exit 1 }
+function Write-Utf8NoBom($path, $text) { [System.IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($false))) }
+function ConvertTo-Ver($s) {
+    $p = @($s.Trim().TrimStart('v', 'V').Split('.') | ForEach-Object { [int]$_ })
+    while ($p.Count -lt 4) { $p += 0 }
+    New-Object System.Version $p[0], $p[1], $p[2], $p[3]
+}
+
+# ------------------------------------------------------------------ Kontroller
+if ($Version -notmatch '^\d+(\.\d+){1,3}$') { Fail "Surum '1.0.1' gibi olmali (verilen: $Version)." }
+if (-not (Test-Path $BuildDir)) { Fail "Build klasoru bulunamadi: $BuildDir" }
+
+$gameExe = Get-ChildItem $BuildDir -Filter *.exe |
+    Where-Object { $_.Name -notlike 'UnityCrashHandler*' } | Select-Object -First 1
+if (-not $gameExe) { Fail "Build klasorunde oyunun .exe dosyasi yok: $BuildDir" }
+
+$gh = $null
+if (-not $Local) {
+    $cmd = Get-Command gh -ErrorAction SilentlyContinue
+    $gh = if ($cmd) { $cmd.Source } else { 'C:\Program Files\GitHub CLI\gh.exe' }
+    if (-not (Test-Path $gh)) { Fail "GitHub CLI (gh) bulunamadi." }
+    & $gh auth status *> $null
+    if ($LASTEXITCODE -ne 0) { Fail "GitHub'a giris yapilmamis. Once 'gh auth login --web' calistir." }
+
+    & $gh release view "v$Version" --repo $Repo *> $null
+    if ($LASTEXITCODE -eq 0) { Fail "v$Version zaten yayinlanmis. Daha yuksek bir surum numarasi ver." }
+
+    $latestTag = & $gh release view --repo $Repo --json tagName --jq .tagName 2>$null
+    if ($LASTEXITCODE -eq 0 -and $latestTag) {
+        if ((ConvertTo-Ver $Version) -le (ConvertTo-Ver $latestTag)) {
+            Fail "Yeni surum ($Version), son yayinlanan surumden ($latestTag) buyuk olmali. Yoksa launcher'lar guncellemeyi gormez."
+        }
+    }
+}
+
+# ------------------------------------------------------------------ Yama notlari
+if ($NotesFile) { $Notes = Get-Content $NotesFile -Raw -Encoding UTF8 }
+if (-not $Notes) {
+    Write-Host ""
+    Write-Host "Yama notlarini yaz (her satir bir madde). Bitirmek icin bos satirda Enter'a bas:" -ForegroundColor Yellow
+    $lines = @()
+    while ($true) {
+        $line = Read-Host ' '
+        if ([string]::IsNullOrWhiteSpace($line)) { break }
+        if ($line -notmatch '^\s*[-*]') { $line = "- $line" }
+        $lines += $line
+    }
+    $Notes = $lines -join "`n"
+}
+$Notes = ($Notes -replace "`r`n", "`n").Trim()
+
+# ------------------------------------------------------------------ Launcher
+Step "Launcher derleniyor"
+dotnet build $LauncherProj -c Release -nologo -v q
+if ($LASTEXITCODE -ne 0) { Fail "Launcher derlenemedi." }
+$launcherExe = Join-Path $Root 'launcher\bin\Release\net48\MultiTDLauncher.exe'
+$launcherVersion = ([xml](Get-Content $LauncherProj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+Write-Host "Launcher surumu: $launcherVersion"
+
+# ------------------------------------------------------------------ Oyun paketi
+$dist = Join-Path $Root "dist\v$Version"
+if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
+New-Item -ItemType Directory -Force $dist | Out-Null
+
+Step "Build kopyalaniyor (DoNotShip klasorleri haric)"
+$stage = Join-Path ([System.IO.Path]::GetTempPath()) ("MultiTD-stage-" + [guid]::NewGuid().ToString('N'))
+robocopy $BuildDir $stage /E /NFL /NDL /NJH /NJS /NP /XD '*_DoNotShip' '*_ButDontShipItInABuild' | Out-Null
+if ($LASTEXITCODE -ge 8) { Fail "Build kopyalanamadi (robocopy kodu $LASTEXITCODE)." }
+
+Step "Zip olusturuluyor"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zipName = "MultiTD-$Version.zip"
+$zipPath = Join-Path $dist $zipName
+[System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+Remove-Item $stage -Recurse -Force
+$zipInfo = Get-Item $zipPath
+$zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
+Write-Host ("Zip: {0:N1} MB" -f ($zipInfo.Length / 1MB))
+
+Copy-Item $launcherExe (Join-Path $dist 'MultiTDLauncher.exe')
+$launcherHash = (Get-FileHash $launcherExe -Algorithm SHA256).Hash.ToLower()
+
+# ------------------------------------------------------------------ latest.json
+if ($Local) { $dl = $BaseUrl.TrimEnd('/') } else { $dl = "https://github.com/$Repo/releases/download/v$Version" }
+
+$manifest = [ordered]@{
+    game     = [ordered]@{
+        version = $Version
+        url     = "$dl/$zipName"
+        sha256  = $zipHash
+        size    = $zipInfo.Length
+        exe     = $gameExe.Name
+        notes   = $Notes
+        date    = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    }
+    launcher = [ordered]@{
+        version = $launcherVersion
+        url     = "$dl/MultiTDLauncher.exe"
+        sha256  = $launcherHash
+    }
+}
+Write-Utf8NoBom (Join-Path $dist 'latest.json') ($manifest | ConvertTo-Json -Depth 5)
+
+if ($Local) {
+    Step "Hazir (yerel test)"
+    Write-Host "Dosyalar: $dist"
+    exit 0
+}
+
+# ------------------------------------------------------------------ GitHub'a yukle
+Step "GitHub'a yukleniyor (bu biraz surebilir)"
+$notesPath = Join-Path $dist 'notes.md'
+Write-Utf8NoBom $notesPath $(if ($Notes) { $Notes } else { 'Yama notu yok.' })
+& $gh release create "v$Version" $zipPath (Join-Path $dist 'MultiTDLauncher.exe') (Join-Path $dist 'latest.json') `
+    --repo $Repo --title "Multi TD v$Version" --notes-file $notesPath --latest
+if ($LASTEXITCODE -ne 0) { Fail "GitHub'a yukleme basarisiz." }
+
+Step "Tamam! v$Version yayinda"
+Write-Host "Arkadaslarin launcher'i acinca 'GUNCELLE' butonunu gorecek."
+Write-Host "Site: https://front1ine0.github.io/multi-td/"

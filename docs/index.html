@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi TD</title>
+  <meta name="description" content="Multi TD: arkadaşlarınla LAN üzerinden birlikte oynanan kule savunma oyunu. Launcher'ı indir, oyun kendini güncel tutsun.">
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#top">
+      <img src="icon.png" alt="" width="28" height="28">
+      <span>Multi TD</span>
+    </a>
+    <nav>
+      <a href="#kurulum">Kurulum</a>
+      <a href="#guncellemeler">Güncellemeler</a>
+      <a href="#lan">LAN'da oynama</a>
+      <a href="#sss">SSS</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">LAN co-op · Kule savunma</p>
+        <h1>MULTI TD</h1>
+        <p class="lead">Arkadaşlarınla aynı ağda buluş, kulelerini kur, dalgaları birlikte durdur.
+          Launcher'ı bir kez kur, gerisini o halletsin: her güncelleme otomatik gelir.</p>
+        <div class="cta">
+          <a class="btn primary" id="download-btn" href="https://github.com/Front1ine0/multi-td/releases/latest/download/MultiTDLauncher.exe">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" /></svg>
+            Launcher'ı indir
+          </a>
+          <a class="btn ghost" href="#guncellemeler">Yama notları</a>
+        </div>
+        <p class="meta" id="download-meta">Windows 10 / 11 · Ücretsiz · Ek bir program gerektirmez</p>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 420 340">
+          <defs>
+            <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FF8A1E" />
+              <stop offset="1" stop-color="#E22D50" />
+            </linearGradient>
+            <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+              <path d="M30 0H0V30" fill="none" stroke="#1F2840" stroke-width="1" />
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width="420" height="340" rx="18" fill="#101626" />
+          <rect x="0" y="0" width="420" height="340" rx="18" fill="url(#grid)" />
+          <!-- dusman yolu -->
+          <path class="road" d="M-10 75 H150 V195 H300 V95 H430" />
+          <path class="road-line" d="M-10 75 H150 V195 H300 V95 H430" />
+          <!-- dusmanlar -->
+          <circle class="enemy e1" r="7" />
+          <circle class="enemy e2" r="7" />
+          <circle class="enemy e3" r="7" />
+          <!-- kuleler -->
+          <g class="tower" transform="translate(210 120)">
+            <circle r="46" class="range" />
+            <rect x="-14" y="-14" width="28" height="28" rx="6" fill="url(#acc)" />
+            <rect x="-3" y="-26" width="6" height="16" rx="2" fill="#FFD3A8" />
+          </g>
+          <g class="tower" transform="translate(90 150)">
+            <circle r="40" class="range" />
+            <rect x="-13" y="-13" width="26" height="26" rx="6" fill="#3A4A78" />
+            <rect x="-3" y="-24" width="6" height="15" rx="2" fill="#9DB2FF" />
+          </g>
+          <g class="tower" transform="translate(360 180)">
+            <circle r="40" class="range" />
+            <rect x="-13" y="-13" width="26" height="26" rx="6" fill="#2F6B5E" />
+            <rect x="-3" y="-24" width="6" height="15" rx="2" fill="#9FF0D4" />
+          </g>
+          <!-- oyuncu imleçleri (co-op hissi) -->
+          <g class="cursor c1"><path d="M0 0 L0 18 L5 13 L9 21 L12 20 L8 12 L15 12 Z" fill="#FF8A1E" /><text x="16" y="26">Sen</text></g>
+          <g class="cursor c2"><path d="M0 0 L0 18 L5 13 L9 21 L12 20 L8 12 L15 12 Z" fill="#7EA0FF" /><text x="16" y="26">Arkadaşın</text></g>
+          <!-- dalga sayaci -->
+          <g transform="translate(20 300)">
+            <rect width="118" height="26" rx="13" fill="#1A2236" />
+            <text x="14" y="17.5" class="hud">DALGA 7 / 20</text>
+          </g>
+          <g transform="translate(300 300)">
+            <rect width="100" height="26" rx="13" fill="#1A2236" />
+            <text x="14" y="17.5" class="hud">♥ 18   ◆ 340</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section id="kurulum" class="section">
+      <h2>Üç adımda kurulum</h2>
+      <ol class="steps">
+        <li>
+          <span class="num">1</span>
+          <h3>Launcher'ı indir</h3>
+          <p>Yukarıdaki butona bas. <b>MultiTDLauncher.exe</b> küçük bir dosya, saniyeler içinde iner.</p>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <h3>Çalıştır</h3>
+          <p>Windows mavi bir uyarı gösterirse <b>Ek bilgi</b> → <b>Yine de çalıştır</b>'a tıkla.
+            Launcher kendini kurar ve masaüstüne <b>Multi TD</b> kısayolunu ekler.</p>
+        </li>
+        <li>
+          <span class="num">3</span>
+          <h3>Kur'a bas, oyna</h3>
+          <p>Oyun iner ve kurulur. Sonraki her açılışta launcher güncellemeyi kendisi bulur:
+            <b>Güncelle</b>'ye bas, bitti.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="guncellemeler" class="section">
+      <h2>Güncellemeler</h2>
+      <div id="releases" class="releases">
+        <p class="muted">Yama notları yükleniyor…</p>
+      </div>
+    </section>
+
+    <section id="lan" class="section two-col">
+      <div>
+        <h2>LAN'da birlikte oynamak</h2>
+        <p class="muted">Hepiniz aynı modem/ağa bağlı olmalısınız (aynı Wi-Fi ya da kablo).</p>
+      </div>
+      <ul class="tips">
+        <li><b>Güvenlik duvarı izni:</b> Oyunu ilk açtığında Windows erişim izni sorar. <b>Özel ağlar</b> kutusunu işaretleyip izin ver.</li>
+        <li><b>Ağ profili:</b> Bağlantın “Ortak” görünüyorsa oyunlar birbirini bulamayabilir. Ayarlar → Ağ ve İnternet'ten profili <b>Özel</b> yap.</li>
+        <li><b>Aynı sürüm:</b> Herkes aynı sürümde olmalı. Launcher'ı açıp güncellemeyi alman yeterli.</li>
+      </ul>
+    </section>
+
+    <section id="sss" class="section">
+      <h2>Sık sorulanlar</h2>
+      <div class="faq">
+        <details>
+          <summary>Güncelleme kayıtlarımı siler mi?</summary>
+          <p>Hayır. Launcher sadece oyun dosyalarını değiştirir. Kayıtlar ve ayarlar Windows'un ayrı bir klasöründe durur ve korunur.</p>
+        </details>
+        <details>
+          <summary>Oyun nereye kuruluyor?</summary>
+          <p><code>%LOCALAPPDATA%\MultiTD</code> klasörüne. Yönetici izni gerekmez. Launcher'daki “Oyun klasörünü aç” ile ulaşabilirsin.</p>
+        </details>
+        <details>
+          <summary>Windows neden uyarı veriyor?</summary>
+          <p>Launcher ücretli bir dijital imza sertifikası ile imzalanmadığı için Windows SmartScreen onu tanımıyor. Dosya güvenli. “Ek bilgi” → “Yine de çalıştır” demen yeterli.</p>
+        </details>
+        <details>
+          <summary>Oyun açılmıyor ya da bozuk görünüyor.</summary>
+          <p>Launcher'daki <b>Dosyaları onar</b>'a tıkla. Oyun temiz şekilde yeniden indirilir.</p>
+        </details>
+        <details>
+          <summary>Nasıl kaldırırım?</summary>
+          <p>Launcher'ın altındaki <b>Kaldır</b>'a tıkla. Oyun, launcher ve kısayollar silinir.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Multi TD</span>
+    <a href="https://github.com/Front1ine0/multi-td/releases">Tüm sürümler</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
