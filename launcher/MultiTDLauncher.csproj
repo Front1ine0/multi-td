@@ -15,7 +15,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
 
     <!-- Launcher surumu. Launcher kodunu degistirdiginde bunu artir; publish.ps1 buradan okur. -->
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Multi TD Launcher</Product>
     <Company>Multi TD</Company>
     <Copyright>Multi TD</Copyright>

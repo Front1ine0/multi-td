@@ -11,6 +11,26 @@
 
   const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  // Yama notu bicimi (launcher'daki NoteFormatter ile ayni kurallar):
+  //   "- metin"                         -> madde
+  //   altinda bos satir olan satir      -> bolum basligi (buyuk, turuncu)
+  //   diger "-" ile baslamayan satirlar -> alt baslik (kalin)
+  //   bos satir                         -> bosluk
+  const renderNotes = (text) => {
+    const lines = text.replace(/\r\n/g, "\n").trim().split("\n");
+    return lines
+      .map((raw, i) => {
+        const line = raw.trim();
+        if (!line) return '<div class="n-gap"></div>';
+        const bullet = line.match(/^[-*•]\s*(.*)$/);
+        if (bullet) return `<div class="n-li">${esc(bullet[1])}</div>`;
+        if (lines.length === 1) return `<div class="n-p">${esc(line)}</div>`;
+        const next = i + 1 < lines.length ? lines[i + 1].trim() : null;
+        return next === "" ? `<div class="n-h1">${esc(line)}</div>` : `<div class="n-h2">${esc(line)}</div>`;
+      })
+      .join("");
+  };
+
   fetch(`https://api.github.com/repos/${REPO}/releases?per_page=10`, { headers: { Accept: "application/vnd.github+json" } })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((releases) => {
@@ -36,7 +56,7 @@
               ${i === 0 ? '<span class="tag">GÜNCEL</span>' : ""}
               <time datetime="${r.published_at}">${fmtDate(r.published_at)}</time>
             </header>
-            <div class="body">${esc((r.body || "Bu sürüm için not yazılmamış.").trim())}</div>
+            <div class="body">${renderNotes(r.body || "Bu sürüm için not yazılmamış.")}</div>
           </article>`
         )
         .join("");

@@ -99,13 +99,13 @@ namespace MultiTDLauncher
             {
                 NotesVersion.Text = "v" + latest.Version;
                 NotesDate.Text = FormatDate(latest.Date);
-                NotesText.Text = string.IsNullOrWhiteSpace(latest.Notes) ? "Bu sürüm için not yazılmamış." : latest.Notes;
+                NoteFormatter.Render(NotesPanel, string.IsNullOrWhiteSpace(latest.Notes) ? "Bu sürüm için not yazılmamış." : latest.Notes);
             }
             else
             {
                 NotesVersion.Text = "—";
                 NotesDate.Text = "";
-                NotesText.Text = "Yama notları şu an alınamadı. İnternet bağlantını kontrol edip \"Yeniden denetle\"ye tıkla.";
+                NoteFormatter.Render(NotesPanel, "Yama notları şu an alınamadı. İnternet bağlantını kontrol edip \"Yeniden denetle\"ye tıkla.");
             }
 
             if (_installed == null && latest == null)
