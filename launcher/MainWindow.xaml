@@ -76,7 +76,7 @@
                             <DropShadowEffect Color="#FF4A2E" BlurRadius="40" ShadowDepth="0" Opacity="0.35" />
                         </TextBlock.Effect>
                     </TextBlock>
-                    <TextBlock Text="Arkadaşlarınla aynı ağda buluş, kulelerini kur, dalgaları birlikte durdur."
+                    <TextBlock Text="Arkadaşlarınla aynı ağda buluş, kulelerini kur ve dalgaları durdur, eklentilerle arkadaşlarını sabote et."
                                FontSize="16" Foreground="#C3CADB" TextWrapping="Wrap" MaxWidth="460"
                                HorizontalAlignment="Left" Margin="4,4,0,18" />
                     <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
