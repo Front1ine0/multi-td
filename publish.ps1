@@ -10,7 +10,11 @@
 
 .EXAMPLE
     .\publish.ps1 1.0.1
-    Yama notlarini satir satir sorar.
+    Yama notlarini notes\1.0.1.md (ya da .txt) dosyasindan okur. Dosya yoksa satir satir sorar.
+
+.EXAMPLE
+    .\publish.ps1 1.0.1 -NotesFile "C:\Users\Emre_\Desktop\notlar.txt"
+    Yama notlarini istenen dosyadan okur.
 
 .EXAMPLE
     .\publish.ps1 1.0.1 -Notes "- Yeni harita eklendi`n- Kule hasarlari dengelendi"
@@ -47,6 +51,21 @@ function ConvertTo-Ver($s) {
     $p = @($s.Trim().TrimStart('v', 'V').Split('.') | ForEach-Object { [int]$_ })
     while ($p.Count -lt 4) { $p += 0 }
     New-Object System.Version $p[0], $p[1], $p[2], $p[3]
+}
+# Metin dosyasini kodlamasini tahmin ederek okur: UTF-8 (BOM'lu/BOM'suz), UTF-16 ya da eski Turkce ANSI (Windows-1254).
+# Boylece Not Defteri'nde hangi kodlamayla kaydedilirse kaydedilsin Turkce harfler bozulmaz.
+function Read-TextAuto($path) {
+    $b = [System.IO.File]::ReadAllBytes($path)
+    if ($b.Length -ge 2 -and $b[0] -eq 0xFF -and $b[1] -eq 0xFE) { return [System.Text.Encoding]::Unicode.GetString($b, 2, $b.Length - 2) }
+    if ($b.Length -ge 2 -and $b[0] -eq 0xFE -and $b[1] -eq 0xFF) { return [System.Text.Encoding]::BigEndianUnicode.GetString($b, 2, $b.Length - 2) }
+    $start = 0
+    if ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) { $start = 3 }
+    try {
+        return (New-Object System.Text.UTF8Encoding($false, $true)).GetString($b, $start, $b.Length - $start)
+    }
+    catch {
+        return [System.Text.Encoding]::GetEncoding(1254).GetString($b)
+    }
 }
 function Build-Launcher {
     Step "Launcher derleniyor"
@@ -131,7 +150,19 @@ if ($LauncherOnly) {
 }
 
 # ------------------------------------------------------------------ Yama notlari
-if ($NotesFile) { $Notes = Get-Content $NotesFile -Raw -Encoding UTF8 }
+# Oncelik: -Notes > -NotesFile > notes\<surum>.md (ya da .txt) > terminalden sor
+if (-not $Notes -and -not $NotesFile) {
+    foreach ($name in "$Version.md", "$Version.txt", "v$Version.md", "v$Version.txt") {
+        $candidate = Join-Path $Root "notes\$name"
+        if (Test-Path $candidate) { $NotesFile = $candidate; break }
+    }
+}
+if ($NotesFile) {
+    if (-not (Test-Path $NotesFile)) { Fail "Yama notu dosyasi bulunamadi: $NotesFile" }
+    $Notes = Read-TextAuto (Resolve-Path $NotesFile).Path
+    Write-Host ""
+    Write-Host "Yama notlari dosyadan okundu: $NotesFile" -ForegroundColor Green
+}
 if (-not $Notes) {
     Write-Host ""
     Write-Host "Yama notlarini yaz (her satir bir madde). Bitirmek icin bos satirda Enter'a bas:" -ForegroundColor Yellow
@@ -145,6 +176,12 @@ if (-not $Notes) {
     $Notes = $lines -join "`n"
 }
 $Notes = ($Notes -replace "`r`n", "`n").Trim()
+if ($Notes) {
+    $noteLines = $Notes -split "`n"
+    Write-Host ("Yama notlari: {0} satir. Ilk satirlar:" -f $noteLines.Count)
+    $noteLines | Select-Object -First 5 | ForEach-Object { Write-Host "   $_" -ForegroundColor DarkGray }
+    if ($noteLines.Count -gt 5) { Write-Host "   ..." -ForegroundColor DarkGray }
+}
 
 # ------------------------------------------------------------------ Launcher
 $launcherVersion = Build-Launcher
