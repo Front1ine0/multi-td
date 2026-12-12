@@ -44,8 +44,22 @@ Launcher her zaman `releases/latest/download/latest.json` adresine bakar.
 
 ### Launcher'ı değiştirirsen
 
-`launcher/MultiTDLauncher.csproj` içindeki `<Version>` değerini artır. Bir sonraki `publish.ps1`
-çalıştırmasında arkadaşlarının launcher'ı kendini otomatik günceller.
+`launcher/MultiTDLauncher.csproj` içindeki `<Version>` değerini artır. Sonra iki yolun var:
+
+- Oyunla birlikte yayınla: bir sonraki `.\publish.ps1 1.0.x` launcher'ı da yükler.
+- Sadece launcher'ı yayınla (arkadaşların oyunu yeniden indirmez):
+
+  ```powershell
+  .\publish.ps1 -LauncherOnly
+  ```
+
+Arkadaşlarının launcher'ı bir sonraki açılışta kendini otomatik günceller.
+
+### Kurulum konumu
+
+Arkadaşların **KUR**'a basınca açılan pencerede varsayılan yolu (`%LOCALAPPDATA%\MultiTD\game`)
+görür, **Gözat…** ile başka bir klasör ya da disk seçebilir. Seçim launcher'ın
+`%LOCALAPPDATA%\MultiTD\settings.json` dosyasında saklanır; güncellemeler ve onarım aynı yere yapılır.
 
 ### Yerel test
 
