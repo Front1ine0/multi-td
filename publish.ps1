@@ -55,6 +55,9 @@ if (-not $Local) {
     $cmd = Get-Command gh -ErrorAction SilentlyContinue
     $gh = if ($cmd) { $cmd.Source } else { 'C:\Program Files\GitHub CLI\gh.exe' }
     if (-not (Test-Path $gh)) { Fail "GitHub CLI (gh) bulunamadi." }
+
+    # Bu kontroller basarisiz olabilir (or. surum yok); PowerShell 5.1 gh'in uyarilarini hata saymasin
+    $ErrorActionPreference = 'Continue'
     & $gh auth status *> $null
     if ($LASTEXITCODE -ne 0) { Fail "GitHub'a giris yapilmamis. Once 'gh auth login --web' calistir." }
 
@@ -67,6 +70,7 @@ if (-not $Local) {
             Fail "Yeni surum ($Version), son yayinlanan surumden ($latestTag) buyuk olmali. Yoksa launcher'lar guncellemeyi gormez."
         }
     }
+    $ErrorActionPreference = 'Stop'
 }
 
 # ------------------------------------------------------------------ Yama notlari
@@ -147,6 +151,7 @@ if ($Local) {
 Step "GitHub'a yukleniyor (bu biraz surebilir)"
 $notesPath = Join-Path $dist 'notes.md'
 Write-Utf8NoBom $notesPath $(if ($Notes) { $Notes } else { 'Yama notu yok.' })
+$ErrorActionPreference = 'Continue'   # gh ilerleme mesajlarini hata akisina yazar
 & $gh release create "v$Version" $zipPath (Join-Path $dist 'MultiTDLauncher.exe') (Join-Path $dist 'latest.json') `
     --repo $Repo --title "Multi TD v$Version" --notes-file $notesPath --latest
 if ($LASTEXITCODE -ne 0) { Fail "GitHub'a yukleme basarisiz." }
