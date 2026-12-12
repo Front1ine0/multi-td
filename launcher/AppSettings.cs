@@ -21,7 +21,15 @@ namespace MultiTDLauncher
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MultiTD");
         public static bool SelfInstall { get; private set; } = true;
 
-        public static string GameDir => Path.Combine(InstallRoot, "game");
+        private static string _gameDir;
+
+        /// <summary>Varsayilan oyun klasoru (kullanici baska bir yer secmezse).</summary>
+        public static string DefaultGameDir => Path.Combine(InstallRoot, "game");
+
+        /// <summary>Oyunun kurulu oldugu (ya da kurulacagi) klasor. Kullanici secimi settings.json'da saklanir.</summary>
+        public static string GameDir => _gameDir ?? DefaultGameDir;
+
+        public static string UserSettingsFile => Path.Combine(InstallRoot, "settings.json");
         public static string InstalledFile => Path.Combine(InstallRoot, "installed.json");
         public static string DownloadDir => Path.Combine(InstallRoot, "download");
         public static string LogFile => Path.Combine(InstallRoot, "launcher.log");
@@ -37,16 +45,44 @@ namespace MultiTDLauncher
             try
             {
                 var cfgPath = Path.Combine(Path.GetDirectoryName(CurrentExePath), "launcher.json");
-                if (!File.Exists(cfgPath)) return;
-                var cfg = Json.Parse<LauncherConfig>(File.ReadAllText(cfgPath));
-                if (!string.IsNullOrWhiteSpace(cfg.ManifestUrl)) ManifestUrl = cfg.ManifestUrl;
-                if (!string.IsNullOrWhiteSpace(cfg.InstallDir)) InstallRoot = Environment.ExpandEnvironmentVariables(cfg.InstallDir);
-                if (cfg.SelfInstall.HasValue) SelfInstall = cfg.SelfInstall.Value;
+                if (File.Exists(cfgPath))
+                {
+                    var cfg = Json.Parse<LauncherConfig>(File.ReadAllText(cfgPath));
+                    if (!string.IsNullOrWhiteSpace(cfg.ManifestUrl)) ManifestUrl = cfg.ManifestUrl;
+                    if (!string.IsNullOrWhiteSpace(cfg.InstallDir)) InstallRoot = Environment.ExpandEnvironmentVariables(cfg.InstallDir);
+                    if (cfg.SelfInstall.HasValue) SelfInstall = cfg.SelfInstall.Value;
+                }
             }
             catch (Exception ex)
             {
                 Log.Write("launcher.json okunamadi: " + ex.Message);
             }
+
+            LoadUserSettings();
+        }
+
+        private static void LoadUserSettings()
+        {
+            try
+            {
+                if (!File.Exists(UserSettingsFile)) return;
+                var s = Json.Parse<UserSettings>(File.ReadAllText(UserSettingsFile));
+                if (!string.IsNullOrWhiteSpace(s?.GameDir) && Path.IsPathRooted(s.GameDir))
+                    _gameDir = Path.GetFullPath(s.GameDir);
+            }
+            catch (Exception ex)
+            {
+                Log.Write("settings.json okunamadi: " + ex.Message);
+            }
+        }
+
+        /// <summary>Oyun klasorunu degistirir ve settings.json'a kaydeder.</summary>
+        public static void SetGameDir(string dir)
+        {
+            var full = Path.GetFullPath(dir);
+            _gameDir = string.Equals(full, Path.GetFullPath(DefaultGameDir), StringComparison.OrdinalIgnoreCase) ? null : full;
+            Directory.CreateDirectory(InstallRoot);
+            File.WriteAllText(UserSettingsFile, Json.Write(new UserSettings { GameDir = _gameDir }));
         }
     }
 

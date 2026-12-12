@@ -16,14 +16,20 @@
     .\publish.ps1 1.0.1 -Notes "- Yeni harita eklendi`n- Kule hasarlari dengelendi"
 
 .EXAMPLE
+    .\publish.ps1 -LauncherOnly
+    Oyuna dokunmadan sadece launcher'i gunceller (once launcher\MultiTDLauncher.csproj icindeki
+    <Version> degerini artir). Arkadaslarin oyunu yeniden indirmez, sadece launcher kendini gunceller.
+
+.EXAMPLE
     .\publish.ps1 1.0.1 -Local -BaseUrl http://localhost:8765
     GitHub'a yuklemeden dist\ klasorunde hazirlar (test icin).
 #>
 param(
-    [Parameter(Mandatory = $true, Position = 0)][string]$Version,
+    [Parameter(Position = 0)][string]$Version,
     [string]$Notes,
     [string]$NotesFile,
     [string]$BuildDir = "C:\Users\Emre_\Desktop\Multi TD",
+    [switch]$LauncherOnly,
     [switch]$Local,
     [string]$BaseUrl = "http://localhost:8765"
 )
@@ -32,6 +38,7 @@ $ErrorActionPreference = 'Stop'
 $Repo = 'Front1ine0/multi-td'
 $Root = $PSScriptRoot
 $LauncherProj = Join-Path $Root 'launcher\MultiTDLauncher.csproj'
+$LauncherBuilt = Join-Path $Root 'launcher\bin\Release\net48\MultiTDLauncher.exe'
 
 function Step($text) { Write-Host ""; Write-Host "==> $text" -ForegroundColor Cyan }
 function Fail($text) { Write-Host ""; Write-Host "HATA: $text" -ForegroundColor Red; exit 1 }
@@ -41,16 +48,28 @@ function ConvertTo-Ver($s) {
     while ($p.Count -lt 4) { $p += 0 }
     New-Object System.Version $p[0], $p[1], $p[2], $p[3]
 }
+function Build-Launcher {
+    Step "Launcher derleniyor"
+    dotnet build $LauncherProj -c Release -nologo -v q | Out-Host
+    if ($LASTEXITCODE -ne 0) { Fail "Launcher derlenemedi." }
+    $v = ([xml](Get-Content $LauncherProj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+    Write-Host "Launcher surumu: $v"
+    return $v
+}
 
 # ------------------------------------------------------------------ Kontroller
-if ($Version -notmatch '^\d+(\.\d+){1,3}$') { Fail "Surum '1.0.1' gibi olmali (verilen: $Version)." }
-if (-not (Test-Path $BuildDir)) { Fail "Build klasoru bulunamadi: $BuildDir" }
-
-$gameExe = Get-ChildItem $BuildDir -Filter *.exe |
-    Where-Object { $_.Name -notlike 'UnityCrashHandler*' } | Select-Object -First 1
-if (-not $gameExe) { Fail "Build klasorunde oyunun .exe dosyasi yok: $BuildDir" }
+if ($LauncherOnly -and $Local) { Fail "-LauncherOnly ve -Local birlikte kullanilamaz." }
+if (-not $LauncherOnly) {
+    if (-not $Version) { Fail "Surum numarasi ver. Ornek: .\publish.ps1 1.0.1" }
+    if ($Version -notmatch '^\d+(\.\d+){1,3}$') { Fail "Surum '1.0.1' gibi olmali (verilen: $Version)." }
+    if (-not (Test-Path $BuildDir)) { Fail "Build klasoru bulunamadi: $BuildDir" }
+    $gameExe = Get-ChildItem $BuildDir -Filter *.exe |
+        Where-Object { $_.Name -notlike 'UnityCrashHandler*' } | Select-Object -First 1
+    if (-not $gameExe) { Fail "Build klasorunde oyunun .exe dosyasi yok: $BuildDir" }
+}
 
 $gh = $null
+$latestTag = $null
 if (-not $Local) {
     $cmd = Get-Command gh -ErrorAction SilentlyContinue
     $gh = if ($cmd) { $cmd.Source } else { 'C:\Program Files\GitHub CLI\gh.exe' }
@@ -61,16 +80,54 @@ if (-not $Local) {
     & $gh auth status *> $null
     if ($LASTEXITCODE -ne 0) { Fail "GitHub'a giris yapilmamis. Once 'gh auth login --web' calistir." }
 
-    & $gh release view "v$Version" --repo $Repo *> $null
-    if ($LASTEXITCODE -eq 0) { Fail "v$Version zaten yayinlanmis. Daha yuksek bir surum numarasi ver." }
-
     $latestTag = & $gh release view --repo $Repo --json tagName --jq .tagName 2>$null
-    if ($LASTEXITCODE -eq 0 -and $latestTag) {
-        if ((ConvertTo-Ver $Version) -le (ConvertTo-Ver $latestTag)) {
+    if ($LASTEXITCODE -ne 0) { $latestTag = $null }
+
+    if (-not $LauncherOnly) {
+        & $gh release view "v$Version" --repo $Repo *> $null
+        if ($LASTEXITCODE -eq 0) { Fail "v$Version zaten yayinlanmis. Daha yuksek bir surum numarasi ver." }
+        if ($latestTag -and (ConvertTo-Ver $Version) -le (ConvertTo-Ver $latestTag)) {
             Fail "Yeni surum ($Version), son yayinlanan surumden ($latestTag) buyuk olmali. Yoksa launcher'lar guncellemeyi gormez."
         }
     }
     $ErrorActionPreference = 'Stop'
+}
+
+# ------------------------------------------------------------------ Sadece launcher guncellemesi
+if ($LauncherOnly) {
+    if (-not $latestTag) { Fail "Henuz yayinlanmis bir surum yok. Once normal yayin yap: .\publish.ps1 1.0.0" }
+    $launcherVersion = Build-Launcher
+
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("MultiTD-launcher-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force $tmp | Out-Null
+
+    Step "$latestTag surumunun latest.json dosyasi aliniyor"
+    $ErrorActionPreference = 'Continue'
+    & $gh release download $latestTag --repo $Repo --pattern latest.json --dir $tmp --clobber
+    if ($LASTEXITCODE -ne 0) { Fail "latest.json indirilemedi." }
+    $ErrorActionPreference = 'Stop'
+
+    $manifest = Get-Content (Join-Path $tmp 'latest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ((ConvertTo-Ver $launcherVersion) -le (ConvertTo-Ver $manifest.launcher.version)) {
+        Fail "Launcher surumu ($launcherVersion) yayindakinden ($($manifest.launcher.version)) buyuk olmali. launcher\MultiTDLauncher.csproj icindeki <Version> degerini artir."
+    }
+
+    $exe = Join-Path $tmp 'MultiTDLauncher.exe'
+    Copy-Item $LauncherBuilt $exe
+    $manifest.launcher.version = $launcherVersion
+    $manifest.launcher.url = "https://github.com/$Repo/releases/download/$latestTag/MultiTDLauncher.exe"
+    $manifest.launcher.sha256 = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+    Write-Utf8NoBom (Join-Path $tmp 'latest.json') ($manifest | ConvertTo-Json -Depth 5)
+
+    Step "Launcher $launcherVersion, $latestTag surumune yukleniyor"
+    $ErrorActionPreference = 'Continue'
+    & $gh release upload $latestTag $exe (Join-Path $tmp 'latest.json') --repo $Repo --clobber
+    if ($LASTEXITCODE -ne 0) { Fail "GitHub'a yukleme basarisiz." }
+    Remove-Item $tmp -Recurse -Force
+
+    Step "Tamam! Launcher $launcherVersion yayinda"
+    Write-Host "Arkadaslarinin launcher'i bir sonraki acilista kendini guncelleyecek."
+    exit 0
 }
 
 # ------------------------------------------------------------------ Yama notlari
@@ -90,12 +147,7 @@ if (-not $Notes) {
 $Notes = ($Notes -replace "`r`n", "`n").Trim()
 
 # ------------------------------------------------------------------ Launcher
-Step "Launcher derleniyor"
-dotnet build $LauncherProj -c Release -nologo -v q
-if ($LASTEXITCODE -ne 0) { Fail "Launcher derlenemedi." }
-$launcherExe = Join-Path $Root 'launcher\bin\Release\net48\MultiTDLauncher.exe'
-$launcherVersion = ([xml](Get-Content $LauncherProj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-Write-Host "Launcher surumu: $launcherVersion"
+$launcherVersion = Build-Launcher
 
 # ------------------------------------------------------------------ Oyun paketi
 $dist = Join-Path $Root "dist\v$Version"
@@ -106,6 +158,7 @@ Step "Build kopyalaniyor (DoNotShip klasorleri haric)"
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) ("MultiTD-stage-" + [guid]::NewGuid().ToString('N'))
 robocopy $BuildDir $stage /E /NFL /NDL /NJH /NJS /NP /XD '*_DoNotShip' '*_ButDontShipItInABuild' | Out-Null
 if ($LASTEXITCODE -ge 8) { Fail "Build kopyalanamadi (robocopy kodu $LASTEXITCODE)." }
+$installSize = (Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum
 
 Step "Zip olusturuluyor"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -115,23 +168,24 @@ $zipPath = Join-Path $dist $zipName
 Remove-Item $stage -Recurse -Force
 $zipInfo = Get-Item $zipPath
 $zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
-Write-Host ("Zip: {0:N1} MB" -f ($zipInfo.Length / 1MB))
+Write-Host ("Zip: {0:N1} MB (kurulunca {1:N1} MB)" -f ($zipInfo.Length / 1MB), ($installSize / 1MB))
 
-Copy-Item $launcherExe (Join-Path $dist 'MultiTDLauncher.exe')
-$launcherHash = (Get-FileHash $launcherExe -Algorithm SHA256).Hash.ToLower()
+Copy-Item $LauncherBuilt (Join-Path $dist 'MultiTDLauncher.exe')
+$launcherHash = (Get-FileHash $LauncherBuilt -Algorithm SHA256).Hash.ToLower()
 
 # ------------------------------------------------------------------ latest.json
 if ($Local) { $dl = $BaseUrl.TrimEnd('/') } else { $dl = "https://github.com/$Repo/releases/download/v$Version" }
 
 $manifest = [ordered]@{
     game     = [ordered]@{
-        version = $Version
-        url     = "$dl/$zipName"
-        sha256  = $zipHash
-        size    = $zipInfo.Length
-        exe     = $gameExe.Name
-        notes   = $Notes
-        date    = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+        version     = $Version
+        url         = "$dl/$zipName"
+        sha256      = $zipHash
+        size        = $zipInfo.Length
+        installSize = $installSize
+        exe         = $gameExe.Name
+        notes       = $Notes
+        date        = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     }
     launcher = [ordered]@{
         version = $launcherVersion

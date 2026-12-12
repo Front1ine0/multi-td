@@ -158,6 +158,7 @@ namespace MultiTDLauncher
 
             var hasGame = _installed != null && mode != Mode.Busy;
             OpenFolderLink.IsEnabled = hasGame;
+            OpenFolderLink.ToolTip = _installed != null ? "Konum: " + AppSettings.GameDir : null;
             RepairLink.IsEnabled = hasGame && _manifest != null;
             UninstallLink.IsEnabled = mode != Mode.Busy;
             RefreshLink.IsEnabled = mode != Mode.Busy && mode != Mode.Checking;
@@ -199,8 +200,12 @@ namespace MultiTDLauncher
                     await RefreshAsync(quiet: false);
                     break;
                 case Mode.Install:
+                    if (_manifest?.Game == null) break;
+                    var picker = new InstallLocationWindow(_manifest.Game) { Owner = this };
+                    if (picker.ShowDialog() == true) await InstallAsync(picker.SelectedPath);
+                    break;
                 case Mode.Update:
-                    await InstallAsync();
+                    await InstallAsync(AppSettings.GameDir);
                     break;
                 case Mode.Play:
                     LaunchGame();
@@ -208,7 +213,7 @@ namespace MultiTDLauncher
             }
         }
 
-        private async Task InstallAsync()
+        private async Task InstallAsync(string targetDir)
         {
             if (_manifest?.Game == null) return;
             if (Updater.IsGameRunning(_installed))
@@ -228,7 +233,7 @@ namespace MultiTDLauncher
             var success = false;
             try
             {
-                await Updater.InstallGameAsync(_manifest.Game, progress, _busyCts.Token);
+                await Updater.InstallGameAsync(_manifest.Game, targetDir, progress, _busyCts.Token);
                 success = true;
             }
             catch (OperationCanceledException)
@@ -249,7 +254,7 @@ namespace MultiTDLauncher
 
             _installed = Updater.GetInstalled();
             UpdateUi();
-            if (success) SetStatus("Kurulum tamamlandı!", "v" + _installed?.Version + " oynamaya hazır.", 1);
+            if (success) SetStatus("Kurulum tamamlandı!", "v" + _installed?.Version + " oynamaya hazır  ·  " + AppSettings.GameDir, 1);
         }
 
         private void LaunchGame()
@@ -291,7 +296,7 @@ namespace MultiTDLauncher
             var r = MessageBox.Show(this,
                 "Oyun dosyaları yeniden indirilip kurulacak. Kayıtların ve ayarların etkilenmez.\n\nDevam edilsin mi?",
                 "Dosyaları onar", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (r == MessageBoxResult.Yes) await InstallAsync();
+            if (r == MessageBoxResult.Yes) await InstallAsync(AppSettings.GameDir);
         }
 
         private void Uninstall_Click(object sender, RoutedEventArgs e)

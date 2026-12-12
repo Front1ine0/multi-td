@@ -21,6 +21,8 @@ namespace MultiTDLauncher
         [DataMember(Name = "url")] public string Url { get; set; }
         [DataMember(Name = "sha256")] public string Sha256 { get; set; }
         [DataMember(Name = "size")] public long Size { get; set; }
+        /// <summary>Zip acildiktan sonra kaplanan alan (byte). Eski manifestlerde yok.</summary>
+        [DataMember(Name = "installSize")] public long InstallSize { get; set; }
         [DataMember(Name = "exe")] public string Exe { get; set; }
         [DataMember(Name = "notes")] public string Notes { get; set; }
         [DataMember(Name = "date")] public string Date { get; set; }
@@ -40,6 +42,14 @@ namespace MultiTDLauncher
     {
         [DataMember(Name = "version")] public string Version { get; set; }
         [DataMember(Name = "exe")] public string Exe { get; set; }
+    }
+
+    /// <summary>Kullanicinin launcher icinden yaptigi secimler (settings.json).</summary>
+    [DataContract]
+    public class UserSettings
+    {
+        /// <summary>Oyunun kuruldugu klasor; bos ise varsayilan klasor kullanilir.</summary>
+        [DataMember(Name = "gameDir", EmitDefaultValue = false)] public string GameDir { get; set; }
     }
 
     /// <summary>Istege bagli launcher.json (test icin varsayilanlari ezer).</summary>

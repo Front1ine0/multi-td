@@ -1,0 +1,55 @@
+<Window x:Class="MultiTDLauncher.InstallLocationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Kurulum konumu"
+        Width="560" SizeToContent="Height"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource Panel}"
+        Foreground="{StaticResource Text}"
+        FontFamily="Segoe UI"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="36" ResizeBorderThickness="0" GlassFrameThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border BorderBrush="#2A3350" BorderThickness="1">
+        <StackPanel Margin="28,22,28,24">
+            <TextBlock Text="Kurulum konumu" FontSize="20" FontWeight="Bold" />
+            <TextBlock Text="Multi TD'nin kurulacağı klasörü seç. Varsayılan konumu kullanabilir ya da başka bir disk seçebilirsin."
+                       Foreground="{StaticResource TextDim}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,18" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="PathBox" Style="{StaticResource DarkTextBox}" TextChanged="PathBox_TextChanged" />
+                <Button Grid.Column="1" Content="Gözat…" Style="{StaticResource OutlineButton}" Margin="8,0,0,0"
+                        Click="Browse_Click" />
+            </Grid>
+
+            <DockPanel Margin="2,10,0,0">
+                <Button x:Name="ResetLink" DockPanel.Dock="Right" Content="Varsayılana dön" Style="{StaticResource LinkButton}"
+                        Margin="0" Click="Reset_Click" />
+                <TextBlock x:Name="SpaceText" FontSize="12.5" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" />
+            </DockPanel>
+
+            <Border x:Name="ErrorBox" Background="#33E22D50" BorderBrush="#66E22D50" BorderThickness="1" CornerRadius="8"
+                    Padding="12,9" Margin="0,14,0,0" Visibility="Collapsed">
+                <TextBlock x:Name="ErrorText" Foreground="#FFC2CC" FontSize="12.5" TextWrapping="Wrap" />
+            </Border>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                <Button Content="Vazgeç" Style="{StaticResource OutlineButton}" Width="110" IsCancel="True" Click="Cancel_Click" />
+                <Button x:Name="InstallButton" Style="{StaticResource PrimaryButton}" Width="150" Height="38" FontSize="15"
+                        Margin="10,0,0,0" IsDefault="True" Click="Install_Click">
+                    <TextBlock Text="KUR" />
+                </Button>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

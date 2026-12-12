@@ -95,15 +95,37 @@ namespace MultiTDLauncher
 
         // ---------------------------------------------------------------- Oyun kurulumu
 
-        public static async Task InstallGameAsync(GameInfo game, IProgress<ProgressInfo> progress, CancellationToken ct)
+        /// <summary>Oyunu indirip <paramref name="targetDir"/> klasorune kurar (varsa eski surumun yerine).</summary>
+        public static async Task InstallGameAsync(GameInfo game, string targetDir, IProgress<ProgressInfo> progress, CancellationToken ct)
         {
+            targetDir = Path.GetFullPath(targetDir).TrimEnd('\\');
             Directory.CreateDirectory(AppSettings.DownloadDir);
             var zipPath = Path.Combine(AppSettings.DownloadDir, "MultiTD-" + game.Version + ".zip");
             var partPath = zipPath + ".part";
-            var newDir = AppSettings.GameDir + ".new";
-            var oldDir = AppSettings.GameDir + ".old";
+            var newDir = targetDir + ".new";
+            var oldDir = targetDir + ".old";
 
-            Log.Write("Oyun kurulumu basladi: " + game.Version);
+            Log.Write("Oyun kurulumu basladi: " + game.Version + " -> " + targetDir);
+            try
+            {
+                await InstallCoreAsync(game, targetDir, zipPath, partPath, newDir, oldDir, progress, ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Yarim kalan gecici klasorleri birakma
+                TryDeleteDir(newDir);
+                TryDelete(partPath);
+                throw;
+            }
+
+            AppSettings.SetGameDir(targetDir);
+            File.WriteAllText(AppSettings.InstalledFile, Json.Write(new InstalledInfo { Version = game.Version, Exe = game.Exe }));
+            Log.Write("Oyun kuruldu: " + game.Version);
+        }
+
+        private static async Task InstallCoreAsync(GameInfo game, string targetDir, string zipPath, string partPath,
+            string newDir, string oldDir, IProgress<ProgressInfo> progress, CancellationToken ct)
+        {
 
             // 1) Indir
             await DownloadFileAsync(game.Url, partPath, game.Size, "İndiriliyor", progress, ct).ConfigureAwait(false);
@@ -139,22 +161,20 @@ namespace MultiTDLauncher
             progress.Report(new ProgressInfo { Stage = "Kurulum tamamlanıyor…", Fraction = -1 });
             ct.ThrowIfCancellationRequested();
             TryDeleteDir(oldDir);
-            if (Directory.Exists(AppSettings.GameDir)) Directory.Move(AppSettings.GameDir, oldDir);
+            Directory.CreateDirectory(Path.GetDirectoryName(targetDir));
+            if (Directory.Exists(targetDir)) Directory.Move(targetDir, oldDir);
             try
             {
-                Directory.Move(root, AppSettings.GameDir);
+                Directory.Move(root, targetDir);
             }
             catch
             {
-                if (Directory.Exists(oldDir) && !Directory.Exists(AppSettings.GameDir)) Directory.Move(oldDir, AppSettings.GameDir);
+                if (Directory.Exists(oldDir) && !Directory.Exists(targetDir)) Directory.Move(oldDir, targetDir);
                 throw;
             }
             TryDeleteDir(newDir);
             TryDeleteDir(oldDir);
             TryDelete(zipPath);
-
-            File.WriteAllText(AppSettings.InstalledFile, Json.Write(new InstalledInfo { Version = game.Version, Exe = game.Exe }));
-            Log.Write("Oyun kuruldu: " + game.Version);
         }
 
         private static void Extract(string zipPath, string destDir, IProgress<ProgressInfo> progress, CancellationToken ct)
