@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Multi TD</title>
-  <meta name="description" content="Multi TD: arkadaşlarınla LAN üzerinden birlikte oynanan kule savunma oyunu. Launcher'ı indir, oyun kendini güncel tutsun.">
+  <meta name="description" content="Multi TD: arkadaşlarınla online ya da LAN üzerinden birlikte oynanan kule savunma oyunu. Launcher'ı indir, oyun kendini güncel tutsun.">
   <link rel="icon" href="favicon.ico">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -17,7 +17,7 @@
     <nav>
       <a href="#kurulum">Kurulum</a>
       <a href="#guncellemeler">Güncellemeler</a>
-      <a href="#lan">LAN'da oynama</a>
+      <a href="#online">Birlikte oynama</a>
       <a href="#sss">SSS</a>
     </nav>
   </header>
@@ -25,9 +25,9 @@
   <main id="top">
     <section class="hero">
       <div class="hero-text">
-        <p class="eyebrow">LAN co-op · Kule savunma</p>
+        <p class="eyebrow"><span lang="en">Online co-op</span> · Kule savunma</p>
         <h1>MULTI TD</h1>
-        <p class="lead">Arkadaşlarınla aynı ağda buluş, kulelerini kur ve dalgaları durdur, eklentilerle arkadaşlarını sabote et.
+        <p class="lead">Arkadaşlarınla online bir odada ya da aynı ağda buluş, kulelerini kur ve dalgaları durdur, eklentilerle arkadaşlarını sabote et.
           Launcher'ı bir kez kur, gerisini o halletsin: her güncelleme otomatik gelir.</p>
         <div class="cta">
           <a class="btn primary" id="download-btn" href="https://github.com/Front1ine0/multi-td/releases/latest/download/MultiTDLauncher.exe">
@@ -121,10 +121,33 @@
       </div>
     </section>
 
+    <section id="online" class="section">
+      <h2>Online birlikte oynamak</h2>
+      <p class="muted section-lead">Aynı ağda olmanız gerekmez. RadminVPN gibi ek bir program kurmadan, internet üzerinden oda koduyla oynarsınız.</p>
+      <ol class="steps">
+        <li>
+          <span class="num">1</span>
+          <h3>Oda kur</h3>
+          <p>Biriniz ana menüde <b>Oda Kur</b>'a basar. Lobi açılır ve 6 karakterli oda kodu görünür.</p>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <h3>Kodu gönder</h3>
+          <p>Kodun yanındaki <b>Kopyala</b>'ya bas, kodu arkadaşlarına gönder.</p>
+        </li>
+        <li>
+          <span class="num">3</span>
+          <h3>Kodla katıl</h3>
+          <p>Diğerleri kodu ana menüye yazıp <b>Kodla Katıl</b>'a basar. Bir odada en fazla 4 kişi olabilir.</p>
+        </li>
+      </ol>
+    </section>
+
     <section id="lan" class="section two-col">
       <div>
         <h2>LAN'da birlikte oynamak</h2>
-        <p class="muted">Hepiniz aynı modem/ağa bağlı olmalısınız (aynı Wi-Fi ya da kablo).</p>
+        <p class="muted">Hepiniz aynı modem/ağa bağlıysanız (aynı Wi-Fi ya da kablo) IP adresiyle de oynayabilirsiniz.
+          Biriniz <b>Oyun Kur</b>'a basar, diğerleri onun IP adresini yazıp <b>Oyuna Katıl</b>'a basar.</p>
       </div>
       <ul class="tips">
         <li><b>Güvenlik duvarı izni:</b> Oyunu ilk açtığında Windows erişim izni sorar. <b>Özel ağlar</b> kutusunu işaretleyip izin ver.</li>
@@ -136,6 +159,11 @@
     <section id="sss" class="section">
       <h2>Sık sorulanlar</h2>
       <div class="faq">
+        <details>
+          <summary>Arkadaşımın odasına giremiyorum.</summary>
+          <p>Önce kodu kontrol et, sonra ikinizin de launcher'dan son güncellemeyi aldığından emin ol: herkes aynı sürümde olmalı.
+            Odayı kuran kişi oyundan çıkarsa oda kapanır, yeni bir oda kurup yeni kodu göndermesi gerekir.</p>
+        </details>
         <details>
           <summary>Güncelleme kayıtlarımı siler mi?</summary>
           <p>Hayır. Launcher sadece oyun dosyalarını değiştirir. Kayıtlar ve ayarlar Windows'un ayrı bir klasöründe durur ve korunur.</p>
