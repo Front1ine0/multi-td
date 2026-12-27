@@ -9,6 +9,7 @@ namespace MultiTDLauncher
     /// <summary>
     /// Yama notlarini basliklar ve maddelerle gosterir. Kurallar sitedeki (docs/app.js) ile aynidir:
     ///   "- metin"                         -> madde
+    ///   "(metin)" (tamami parantez icinde)  -> kucuk aciklama
     ///   altinda bos satir olan satir      -> bolum basligi (buyuk, turuncu)
     ///   diger "-" ile baslamayan satirlar -> alt baslik (kalin)
     ///   bos satir                         -> bosluk
@@ -16,6 +17,8 @@ namespace MultiTDLauncher
     public static class NoteFormatter
     {
         private static readonly Regex Bullet = new Regex(@"^[-*•]\s*(.*)$");
+        private static readonly Regex Note = new Regex(@"^\([^()]*\)$");
+        private static readonly Brush Dim = Frozen(Color.FromRgb(0x8B, 0x94, 0xAB));
         private static readonly Brush Soft = Frozen(Color.FromRgb(0xC3, 0xCA, 0xDB));
         private static readonly Brush Strong = Frozen(Color.FromRgb(0xEE, 0xF1, 0xF8));
         private static readonly Brush Accent = Frozen(Color.FromRgb(0xFF, 0xB2, 0x7A));
@@ -39,6 +42,14 @@ namespace MultiTDLauncher
                 if (bullet.Success)
                 {
                     target.Children.Add(BulletRow(bullet.Groups[1].Value));
+                    continue;
+                }
+
+                if (Note.IsMatch(line))
+                {
+                    var note = Text(line, Dim, FontWeights.Normal, 12.5);
+                    note.FontStyle = FontStyles.Italic;
+                    target.Children.Add(note);
                     continue;
                 }
 

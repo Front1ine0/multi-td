@@ -64,7 +64,7 @@
 
                 <!-- Sol: oyun basligi -->
                 <StackPanel VerticalAlignment="Center" Margin="0,0,32,0">
-                    <TextBlock Text="LAN CO-OP · KULE SAVUNMA" FontSize="13" FontWeight="SemiBold"
+                    <TextBlock Text="ONLINE CO-OP · KULE SAVUNMA" FontSize="13" FontWeight="SemiBold"
                                Foreground="#FFB27A" Margin="4,0,0,6">
                         <TextBlock.Effect>
                             <DropShadowEffect Color="Black" BlurRadius="8" ShadowDepth="0" Opacity="0.5" />
@@ -76,7 +76,7 @@
                             <DropShadowEffect Color="#FF4A2E" BlurRadius="40" ShadowDepth="0" Opacity="0.35" />
                         </TextBlock.Effect>
                     </TextBlock>
-                    <TextBlock Text="Arkadaşlarınla aynı ağda buluş, kulelerini kur ve dalgaları durdur, eklentilerle arkadaşlarını sabote et."
+                    <TextBlock Text="Arkadaşlarınla online bir odada ya da aynı ağda buluş, kulelerini kur ve dalgaları durdur, eklentilerle arkadaşlarını sabote et."
                                FontSize="16" Foreground="#C3CADB" TextWrapping="Wrap" MaxWidth="460"
                                HorizontalAlignment="Left" Margin="4,4,0,18" />
                     <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
